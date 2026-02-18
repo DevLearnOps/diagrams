@@ -1,0 +1,93 @@
+direction: down
+classes: {
+  aws_group: {
+    style: {
+      stroke-dash: 3
+      stroke: "#232f3e"
+    }
+  }
+  home_group: {
+    style: {
+      stroke-dash: 3
+      stroke: "#d97706"
+    }
+  }
+}
+
+Public Internet: {
+  shape: cloud
+}
+
+CloudFront: {
+  label: "CloudFront CDN\n(Edge TLS & Caching)"
+  style: {
+    fill: "#8c4fff"
+    stroke: white
+    font-color: white
+  }
+}
+
+AWS Cloud: {
+  class: aws_group
+
+  S3 Vault: {
+    shape: cylinder
+    label: "S3 DR Vault\n(IRSA & State Sync)"
+  }
+
+  EC2 Instance: {
+    label: "EC2 Instance (t4g.small ARM)"
+    Control Plane: {
+      label: "K3s Control Plane"
+
+      components: |md 
+        - Traefik Ingress
+        - SQLite DB
+        - Subnet Router
+      | {}
+    }
+  }
+
+  EC2 Instance -> S3 Vault: "Backup/Restore State" {
+    style: {
+      stroke-dash: 3
+      stroke: "#22c55e"
+    }
+  }
+}
+
+Tailscale Tunnel: {
+  label: "Tailscale / WireGuard\n(100.x.x.1)"
+}
+
+Home Lab: {
+  class: home_group
+  label: "Home Living Room"
+
+  Mac VM: {
+    label: "Old Mac (VMware Fusion)\nUbuntu 24.04 LTS"
+
+    Worker Node: {
+      label: "K3s Worker Node"
+
+      components: |md 
+        - Role: Worker
+        - Flannel: wireguard-native
+        - DNS: Custom resolv.conf (Bypass-MagicDNS)
+      | {}
+
+      Pods: {
+        label: "Workloads"
+        shape: page
+        "ArgoCD"
+        "Nginx"
+        "Build Agents"
+      }
+    }
+  }
+}
+
+Public Internet -> CloudFront: HTTPS
+CloudFront -> AWS Cloud: HTTP (Port 80)
+AWS Cloud.EC2 Instance -> Tailscale Tunnel: Encrypted VPN
+Tailscale Tunnel -> Home Lab.Mac VM: "Over the internet"
